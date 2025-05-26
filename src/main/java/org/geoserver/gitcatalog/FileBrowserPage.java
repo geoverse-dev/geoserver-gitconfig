@@ -24,21 +24,23 @@ public class FileBrowserPage extends WebPage {
                 @Override
                 protected void populateItem(ListItem<GitFileInfo> item) {
                     GitFileInfo file = item.getModelObject();
+                    String currentPath = path != null ? path : "";
+                    String filePath = currentPath.isEmpty() ? file.getName() : currentPath + "/" + file.getName();
+
                     item.add(new Label("fileType", Model.of(file.isDirectory() ? "[DIR]" : "[FILE]")));
-                    item.add(new Label("commitInfo", Model.of("N/A")));
+                    item.add(new Label("commitInfo", Model.of(gitService.getLastCommitMessage(branch, filePath))));
 
                     if (file.isDirectory()) {
                         PageParameters newParams = new PageParameters();
                         newParams.add("branch", branch);
-                        newParams.add("path", (path != null ? path + "/" : "") + file.getName());
+                        newParams.add("path", filePath);
 
-                        BookmarkablePageLink<Void> link = new BookmarkablePageLink<>("subdirLink", FileBrowserPage.class, newParams);
-                        link.setBody(Model.of(file.getName()));
-                        item.add(link);
+                        BookmarkablePageLink<Void> subdirLink = new BookmarkablePageLink<>("subdirLink", FileBrowserPage.class, newParams);
+                        subdirLink.setBody(Model.of(file.getName()));
+                        item.add(subdirLink);
                     } else {
-                        item.add(new Label("subdirLink", Model.of(file.getName())));
+                        item.add(new Label("subdirLink", file.getName()));
                     }
-
                 }
             });
 
