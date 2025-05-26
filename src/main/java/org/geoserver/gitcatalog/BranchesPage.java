@@ -3,10 +3,12 @@ package org.geoserver.gitcatalog;
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
-import org.apache.wicket.markup.html.panel.FeedbackPanel;
+import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.util.ListModel;
-import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.markup.html.panel.FeedbackPanel;
 
 import java.util.List;
 
@@ -21,7 +23,15 @@ public class BranchesPage extends WebPage {
             add(new ListView<String>("branchList", new ListModel<>(branches)) {
                 @Override
                 protected void populateItem(ListItem<String> item) {
-                    item.add(new Label("branchName", Model.of(item.getModelObject())));
+                    String branchName = item.getModelObject();
+
+                    PageParameters params = new PageParameters();
+                    params.add("branch", branchName);
+
+                    BookmarkablePageLink<Void> link = new BookmarkablePageLink<>("branchLink", FileBrowserPage.class, params);
+                    link.add(new Label("branchName", Model.of(branchName)));
+
+                    item.add(link);
                 }
             });
 
