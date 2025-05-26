@@ -2,11 +2,22 @@ package org.geoserver.gitcatalog;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.PathFilter;
+import org.eclipse.jgit.revwalk.RevTree;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+
 import java.io.File;
 import java.io.IOException;
-import java.util.Properties;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
 import java.util.stream.Collectors;
 
 public class GitService {
@@ -23,7 +34,6 @@ public class GitService {
         Properties props = new Properties();
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("gitconfig.properties")) {
             if (is == null) throw new IOException("gitconfig.properties not found");
-            System.out.println("gitconfig.properties loaded !");
             props.load(is);
         }
 
@@ -57,5 +67,31 @@ public class GitService {
         return git.branchList().call().stream()
                 .map(ref -> ref.getName().replace("refs/heads/", ""))
                 .collect(Collectors.toList());
+    }
+
+    public List<GitFileInfo> listFilesInBranch(String branch, String path) throws IOException {
+        Repository repo = git.getRepository();
+        ObjectId branchId = repo.resolve("refs/heads/" + branch);
+        RevCommit commit = new RevWalk(repo).parseCommit(branchId);
+        RevTree tree = commit.getTree();
+
+        TreeWalk treeWalk = new TreeWalk(repo);
+        treeWalk.addTree(tree);
+
+        if (path != null && !path.isEmpty()) {
+            treeWalk.setRecursive(false);
+            treeWalk.setFilter(PathFilter.create(path));
+        } else {
+            treeWalk.setRecursive(false);
+        }
+
+        List<GitFileInfo> results = new ArrayList<>();
+        while (treeWalk.next()) {
+            String fileName = treeWalk.getNameString();
+            boolean isDir = treeWalk.isSubtree();
+            results.add(new GitFileInfo(fileName, isDir));
+        }
+
+        return results;
     }
 }
