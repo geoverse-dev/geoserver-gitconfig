@@ -1,0 +1,29 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<head>
+    <title>Historial de Commits</title>
+</head>
+<body>
+    <h1>Historial de Commits</h1>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Hash</th>
+                <th>Autor</th>
+                <th>Fecha</th>
+                <th>Mensaje</th>
+                <th>Archivos</th>
+            </tr>
+        </thead>
+        <tbody wicket:id="commitList">
+            <tr>
+                <td><span wicket:id="hash"></span></td>
+                <td><span wicket:id="author"></span></td>
+                <td><span wicket:id="date"></span></td>
+                <td><span wicket:id="message"></span></td>
+                <td><span wicket:id="files"></span></td>
+            </tr>
+        </tbody>
+    </table>
+    <p><a href="./">Volver a inicio</a></p>
+</body>
+</html>
