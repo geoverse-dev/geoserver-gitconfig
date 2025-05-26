@@ -1,0 +1,26 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<head><title>Navegador de Archivos</title></head>
+<body>
+    <h1>Explorador del Repositorio</h1>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Último Commit</th>
+            </tr>
+        </thead>
+        <tbody wicket:id="fileList">
+            <tr>
+                <td>
+                    <a wicket:id="subdirLink"><span wicket:id="fileName"></span></a>
+                    <span wicket:id="fileName"></span>
+                </td>
+                <td><span wicket:id="fileType"></span></td>
+                <td><span wicket:id="commitInfo"></span></td>
+            </tr>
+        </tbody>
+    </table>
+    <p><a href="./">Volver a inicio</a></p>
+</body>
+</html>
