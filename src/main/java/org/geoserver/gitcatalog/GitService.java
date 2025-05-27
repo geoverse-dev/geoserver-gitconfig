@@ -13,6 +13,7 @@ import org.eclipse.jgit.treewalk.filter.PathFilter;
 import org.eclipse.jgit.revwalk.RevTree;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.util.io.DisabledOutputStream;
+import org.eclipse.jgit.lib.Ref;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,14 +26,26 @@ import java.util.stream.Collectors;
 
 public class GitService {
 
+    private static GitService instance;
     private final RepoInfo repoInfo;
     private Git git;
 
-    public GitService() throws IOException, GitAPIException {
+    private GitService() throws IOException, GitAPIException {
         this.repoInfo = loadRepoInfo();
         initRepo();
     }
 
+    public static synchronized GitService getInstance() throws IOException, GitAPIException {
+        if (instance == null) {
+            instance = new GitService();
+        }
+        return instance;
+    }
+
+    public RepoInfo getRepoInfo() {
+        return repoInfo;
+    }
+    
     private RepoInfo loadRepoInfo() throws IOException {
         Properties props = new Properties();
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("gitconfig.properties")) {
@@ -44,11 +57,12 @@ public class GitService {
             props.getProperty("repo.url"),
             props.getProperty("repo.user"),
             props.getProperty("repo.token"),
-            props.getProperty("repo.localPath")
+            props.getProperty("repo.localPath"),
+            props.getProperty("repo.branch")
         );
     }
 
-    private void initRepo() throws IOException, GitAPIException {
+     private void initRepo() throws IOException, GitAPIException {
         File localPath = new File(repoInfo.getLocalPath());
 
         if (new File(localPath, ".git").exists()) {
@@ -59,17 +73,60 @@ public class GitService {
                     .setURI(urlWithAuth)
                     .setDirectory(localPath)
                     .call();
+            checkoutToDefaultBranch();
         }
     }
 
-    public RepoInfo getRepoInfo() {
-        return repoInfo;
+    private void checkoutToDefaultBranch() throws GitAPIException {
+        String defaultBranch = repoInfo.getBranch();
+        git.checkout().setName(defaultBranch).call();
+        git.pull().call();
+    }
+
+    public String getCurrentBranchOrCommit() throws IOException, GitAPIException {
+        Repository repo = git.getRepository();
+        try {
+            String branch = repo.getBranch();
+            Ref branchRef = repo.exactRef("refs/heads/" + branch);
+            if (branchRef != null && branchRef.getObjectId().equals(repo.resolve("HEAD"))) {
+                return "Branch: " + branch;
+            }
+        } catch (Exception ignored) {
+            // detached mode
+        }
+    
+        // detached mode
+        try {
+            return "HEAD detached at " + repo.resolve("HEAD").getName();
+        } catch (Exception e) {
+            throw new IOException("Error determining current branch or detached HEAD", e);
+        }
     }
 
     public List<String> listBranches() throws GitAPIException {
         return git.branchList().call().stream()
                 .map(ref -> ref.getName().replace("refs/heads/", ""))
                 .collect(Collectors.toList());
+    }
+
+    public String getCurrentBranch() throws IOException {
+        return git.getRepository().getBranch();
+    }
+
+    public String getCurrentCommit(String branch) throws IOException, GitAPIException {
+        ObjectId branchId = git.getRepository().resolve("refs/heads/" + branch);
+        if (branchId != null) {
+            return branchId.name();
+        }
+        return "Unknown";
+    }
+
+    public String getCurrentCommitHash() throws IOException {
+        ObjectId headId = git.getRepository().resolve("HEAD");
+        if (headId != null) {
+            return headId.getName();
+        }
+        return "Unknown";
     }
 
     public List<GitFileInfo> listFilesInBranch(String branch, String path) throws IOException {
@@ -83,9 +140,9 @@ public class GitService {
         if (path != null && !path.isEmpty()) {
             treeWalk = TreeWalk.forPath(repo, path, tree);
             if (treeWalk == null || !treeWalk.isSubtree()) {
-                return List.of(); // path no existe o no es un directorio
+                return List.of();
             }
-            treeWalk.enterSubtree(); // nos posicionamos dentro
+            treeWalk.enterSubtree();
         } else {
             treeWalk = new TreeWalk(repo);
             treeWalk.addTree(tree);
@@ -130,7 +187,14 @@ public class GitService {
     public List<GitCommitInfo> listCommits(String branch) throws Exception {
         List<GitCommitInfo> commits = new ArrayList<>();
         Repository repo = git.getRepository();
-        ObjectId branchId = repo.resolve("refs/heads/" + branch);
+
+        ObjectId branchId = (repo.resolve("refs/heads/" + branch) != null) ? 
+            repo.resolve("refs/heads/" + branch) : repo.resolve(branch);
+
+        if (branchId == null) {
+            throw new Exception("Cannot resolve branch or commit: " + branch);
+        }
+
         Iterable<RevCommit> log = git.log().add(branchId).call();
 
         try (RevWalk walk = new RevWalk(repo)) {
@@ -158,4 +222,15 @@ public class GitService {
 
         return commits;
     }
+
+   public void checkoutCommit(String commitHash) throws GitAPIException, IOException {
+        String defaultBranch = repoInfo.getBranch();
+        String latestCommitHash = getCurrentCommit(defaultBranch);
+        if (commitHash.equals(latestCommitHash)) {
+            git.checkout().setName(defaultBranch).call();
+        } else {
+            git.checkout().setName(commitHash).call();
+        }
+    }
+
 }
