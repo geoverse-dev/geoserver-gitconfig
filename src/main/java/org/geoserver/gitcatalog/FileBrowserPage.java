@@ -17,7 +17,7 @@ public class FileBrowserPage extends WebPage {
         String path = params.get("path").toOptionalString();
 
         try {
-            GitService gitService = new GitService();
+            GitService gitService = GitService.getInstance();
             List<GitFileInfo> files = gitService.listFilesInBranch(branch, path);
 
             add(new ListView<GitFileInfo>("fileList", new ListModel<>(files)) {

@@ -1,29 +1,37 @@
 <html xmlns:wicket="http://wicket.apache.org">
 <head>
-    <title>Historial de Commits</title>
+    <title>Commits history</title>
 </head>
 <body>
-    <h1>Historial de Commits</h1>
+    <h1>Commits history</h1>
     <table border="1">
         <thead>
             <tr>
+                <th>Date</th>
                 <th>Hash</th>
-                <th>Autor</th>
-                <th>Fecha</th>
-                <th>Mensaje</th>
-                <th>Archivos</th>
+                <th>Author</th>
+                <th>Description</th>
+                <th>Files</th>
+                <th>Current Local Commit</th>
+                <th>Action</th>
             </tr>
         </thead>
         <tbody wicket:id="commitList">
             <tr>
+                <td><span wicket:id="date"></span></td>
                 <td><span wicket:id="hash"></span></td>
                 <td><span wicket:id="author"></span></td>
-                <td><span wicket:id="date"></span></td>
                 <td><span wicket:id="message"></span></td>
                 <td><span wicket:id="files"></span></td>
+                <td><span wicket:id="currentCommit"></span></td>
+                <td>
+                    <form wicket:id="applyCommitForm">
+                        <button wicket:id="applyCommit">Apply commit</button>
+                    </form>
+                </td>
             </tr>
         </tbody>
     </table>
-    <p><a href="./">Volver a inicio</a></p>
+    <p><a href="./">Back home</a></p>
 </body>
 </html>

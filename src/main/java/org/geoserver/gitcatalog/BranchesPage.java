@@ -17,7 +17,7 @@ public class BranchesPage extends WebPage {
         add(new FeedbackPanel("feedback"));
 
         try {
-            GitService gitService = new GitService();
+            GitService gitService = GitService.getInstance();
             List<String> branches = gitService.listBranches();
 
             add(new ListView<String>("branchList", new ListModel<>(branches)) {
