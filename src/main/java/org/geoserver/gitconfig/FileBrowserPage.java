@@ -1,4 +1,4 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.list.ListItem;

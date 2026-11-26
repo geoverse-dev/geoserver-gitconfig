@@ -1,9 +1,10 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
 
 public class WebHomePage extends WebPage {
     public WebHomePage() {
@@ -25,6 +26,11 @@ public class WebHomePage extends WebPage {
             add(new Label("currentLocation", Model.of(currentLocation)));
             add(new BookmarkablePageLink<>("toBranches", BranchesPage.class));
 
+            PageParameters params = new PageParameters(); 
+            params.add("localBranch", currentLocation);
+            params.add("remoteBranch", staticBranch);
+            add(new BookmarkablePageLink<>("compareBranches", ComparisonPage.class, params));
+
         } catch (Exception e) {
             e.printStackTrace();
             add(new Label("url", "Error loading repo info"));
@@ -33,6 +39,7 @@ public class WebHomePage extends WebPage {
             add(new Label("staticBranch", "-"));
             add(new Label("currentLocation", "-"));
             add(new Label("toBranches", "-"));
+            add(new Label("compareBranches", "-"));
         }
     }
 }
