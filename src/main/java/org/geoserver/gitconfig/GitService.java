@@ -1,17 +1,18 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.ObjectReader;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.AbstractTreeIterator;
+import org.eclipse.jgit.treewalk.CanonicalTreeParser;
 import org.eclipse.jgit.treewalk.TreeWalk;
-import org.eclipse.jgit.treewalk.filter.PathFilter;
 import org.eclipse.jgit.revwalk.RevTree;
-import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.eclipse.jgit.util.io.DisabledOutputStream;
 import org.eclipse.jgit.lib.Ref;
 
@@ -19,7 +20,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
@@ -89,7 +89,7 @@ public class GitService {
             String branch = repo.getBranch();
             Ref branchRef = repo.exactRef("refs/heads/" + branch);
             if (branchRef != null && branchRef.getObjectId().equals(repo.resolve("HEAD"))) {
-                return "Branch: " + branch;
+                return branch;
             }
         } catch (Exception ignored) {
             // detached mode
@@ -97,7 +97,7 @@ public class GitService {
     
         // detached mode
         try {
-            return "HEAD detached at " + repo.resolve("HEAD").getName();
+            return repo.resolve("HEAD").getName();
         } catch (Exception e) {
             throw new IOException("Error determining current branch or detached HEAD", e);
         }
@@ -129,6 +129,7 @@ public class GitService {
         return "Unknown";
     }
 
+    @SuppressWarnings("resource")
     public List<GitFileInfo> listFilesInBranch(String branch, String path) throws IOException {
         Repository repo = git.getRepository();
         ObjectId branchId = repo.resolve("refs/heads/" + branch);
@@ -230,6 +231,46 @@ public class GitService {
             git.checkout().setName(defaultBranch).call();
         } else {
             git.checkout().setName(commitHash).call();
+        }
+    }
+
+    public String getBranchDiff(String localBranch, String remoteBranch) {
+        try {
+            Repository repo = git.getRepository();
+            ObjectId localBranchId = repo.resolve(localBranch);
+            ObjectId remoteBranchId = repo.resolve("refs/remotes/origin/" + remoteBranch);
+
+            if (remoteBranchId == null) {
+                throw new Exception("Remote branch not found: " + remoteBranch);
+            }
+            if (localBranchId == null) {
+                throw new Exception("Local branch not found: " + localBranch);
+            }
+            
+            Iterable<DiffEntry> diffs = git.diff()
+                .setOldTree(getTreeIterator(remoteBranchId))
+                .setNewTree(getTreeIterator(localBranchId))
+                .call();
+
+            StringBuilder diffText = new StringBuilder();
+            for (DiffEntry entry : diffs) {
+                diffText.append(entry.toString()).append("\n");
+            }
+            return diffText.toString();
+
+        } catch (Exception e) {
+            return "Error getting branch diff: " + e.getMessage();
+        }
+    }
+
+    private AbstractTreeIterator getTreeIterator(ObjectId id) throws IOException {
+        try (RevWalk walk = new RevWalk(git.getRepository())) {
+            RevTree tree = walk.parseCommit(id).getTree();
+            CanonicalTreeParser treeParser = new CanonicalTreeParser();
+            try (ObjectReader reader = git.getRepository().newObjectReader()) {
+                treeParser.reset(reader, tree);
+            }
+            return treeParser;
         }
     }
 

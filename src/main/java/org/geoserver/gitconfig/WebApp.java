@@ -1,4 +1,4 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import org.apache.wicket.Page;
 import org.apache.wicket.protocol.http.WebApplication;

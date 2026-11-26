@@ -1,4 +1,4 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import org.apache.wicket.protocol.http.WicketFilter;
 import org.eclipse.jetty.server.Server;

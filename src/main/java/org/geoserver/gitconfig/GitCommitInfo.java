@@ -1,4 +1,4 @@
-package org.geoserver.gitcatalog;
+package org.geoserver.gitconfig;
 
 import java.util.List;
 

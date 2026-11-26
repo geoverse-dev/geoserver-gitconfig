@@ -48,7 +48,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>org.geoserver.gitcatalog.Main</mainClass>
+                    <mainClass>org.geoserver.gitconfig.Main</mainClass>
                 </configuration>
             </plugin>
         </plugins>
