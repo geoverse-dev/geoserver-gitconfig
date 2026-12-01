@@ -5,3 +5,9 @@ Report suspected vulnerabilities privately through GitHub's private vulnerabilit
 Do not disclose unresolved vulnerabilities in public GitHub issues, discussions, or pull requests. Public reports may expose users before a fix or mitigation is available.
 
 Security reports and fixes are handled on a best-effort basis, subject to applicable legal obligations. The project does not promise a response deadline, remediation deadline, maintenance period, or long-term support.
+
+Git credentials must be supplied at runtime by an external credential provider
+or process environment and kept in memory. They must never be written to the
+GeoServer configuration repository, application logs, packaged resources, or
+Git history. Treat any credential found in history as compromised and revoke it
+before removing it from the repository.

@@ -23,6 +23,18 @@ This is source kickoff, not a validated binary release. See docs/SPECIFICATION.m
 - Deleting a file from the current configuration does not remove it from Git history.
 - Review the [security policy](SECURITY.md), [privacy information](PRIVACY.md), [support policy](SUPPORT.md), and [disclaimer](DISCLAIMER.md).
 
+### Git credentials
+
+Never store a Git password or token in `gitconfig.properties`, the GeoServer data
+directory, logs, or repository history. Remote operations are disabled in the
+current GeoServer integration. If a deployment adds them, credentials must come
+from an external credential provider or process environment and be passed to the
+Git client only in memory. The file in
+[`examples/gitconfig.properties.example`](examples/gitconfig.properties.example)
+contains deployment-tool placeholders, not secrets; do not copy resolved values
+into a versioned directory. Local `gitconfig.properties`, `.env` and
+`*.local.properties` files are ignored defensively.
+
 This software is provided "as is", without warranties or guarantees, subject to the terms of the Apache License 2.0. Users are responsible for evaluating its suitability, security, configuration, deployment, and regulatory compliance.
 
 This software is not designed, tested, or certified for safety-critical or mission-critical applications.

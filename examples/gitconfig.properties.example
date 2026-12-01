@@ -1,0 +1,7 @@
+# Safe template only. Resolve environment references outside GeoServer before use.
+# Prefer an external credential provider over materializing a token in a file.
+repo.url=https://github.com/example/catalog-configuration.git
+repo.branch=main
+repo.user=${GITCONFIG_GITHUB_USER}
+repo.token=${GITCONFIG_GITHUB_TOKEN}
+repo.localPath=/var/lib/geoserver/gitconfig
