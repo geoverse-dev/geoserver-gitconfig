@@ -14,7 +14,7 @@ jobs:
       - run: git clone https://github.com/geoverse-dev/jgit-config.git /tmp/jgit-config && git -C /tmp/jgit-config checkout 692c79ea4433221080f31fff81564f52113396e1 && mvn -B -f /tmp/jgit-config/pom.xml clean install
       - run: git clone https://github.com/geoverse-dev/jgit-config-wicket.git /tmp/jgit-config-wicket && git -C /tmp/jgit-config-wicket checkout ad89e983e7903518b6af3e92ad9c3babb77e7851 && mvn -B -f /tmp/jgit-config-wicket/pom.xml clean install
       - run: mvn -B clean verify
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugin
           path: target/*-plugin.zip
