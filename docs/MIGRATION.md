@@ -1,0 +1,2 @@
+# Replacement of original repository
+Remove the old standalone src tree, Jetty launcher, configuration files and obsolete Maven setup before copying this tree. Preserve .git and existing license/history. The old GitService and Wicket pages are replaced by dependencies, not copied. No old application runtime is needed. This repository is an external GeoServer module JAR, not a patch to GeoServer source.
