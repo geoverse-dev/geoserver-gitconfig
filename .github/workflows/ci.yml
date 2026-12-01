@@ -1,0 +1,18 @@
+name: build
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: git clone https://github.com/geoverse-dev/jgit-config.git /tmp/jgit-config && git -C /tmp/jgit-config checkout 7b9871b7b9e5448dcc731ece1e60487b898cfe51 && mvn -B -f /tmp/jgit-config/pom.xml clean install
+      - run: git clone https://github.com/geoverse-dev/jgit-config-wicket.git /tmp/jgit-config-wicket && git -C /tmp/jgit-config-wicket checkout dddff5b86ed90969b29f201f2f4fec2079dead13 && mvn -B -f /tmp/jgit-config-wicket/pom.xml clean install
+      - run: mvn -B clean verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin
+          path: target/*-plugin.zip

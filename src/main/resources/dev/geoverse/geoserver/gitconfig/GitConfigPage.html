@@ -1,0 +1,13 @@
+<html xmlns:wicket="http://wicket.apache.org"><body><wicket:extend>
+  <div wicket:id="statusSource" style="display:none"></div>
+  <div class="catalog-history-page">
+    <section wicket:id="catalogStatusNotice"><strong wicket:id="statusTitle"></strong><span wicket:id="statusDetail"></span></section>
+    <p class="history-mode-notice" wicket:id="notice"></p>
+    <form wicket:id="initialize"><label><input type="checkbox" wicket:id="confirm"/> Start keeping a history of this GeoServer catalog</label><button type="submit">Start configuration history</button></form>
+    <input class="history-mode-input" id="history-basic" name="history-mode" type="radio" checked="checked"/>
+    <input class="history-mode-input" id="history-advanced" name="history-mode" type="radio"/>
+    <nav class="history-mode-tabs"><label for="history-basic">Basic view</label><label for="history-advanced">Advanced view</label></nav>
+    <section class="history-basic-view"><div wicket:id="history"></div></section>
+    <section class="history-advanced-view"><div wicket:id="advancedHistory"></div><details class="technical-diagnostics" open="open"><summary>Technical Git diagnostics</summary><p>Low-level information for troubleshooting and support.</p><div wicket:id="manager"></div></details></section>
+  </div>
+</wicket:extend></body></html>
