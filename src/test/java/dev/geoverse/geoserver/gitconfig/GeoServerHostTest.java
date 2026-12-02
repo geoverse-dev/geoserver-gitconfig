@@ -62,6 +62,26 @@ public class GeoServerHostTest {
     }
 
     @Test
+    public void unauthenticatedPrincipalIsRejected() {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.unauthenticated("anonymous", "n/a"));
+        assertThrows(SecurityException.class, () -> new GeoServerHost().authorize(Access.READ));
+    }
+
+    @Test
+    public void pathsAreDescribedWithCatalogLanguage() {
+        GeoServerHost host = new GeoServerHost();
+        assertEquals("Layer · workspaces/demo/layer.xml", host.describePath("workspaces/demo/layer.xml"));
+        assertEquals("Data store · workspaces/demo/datastore.xml", host.describePath("workspaces/demo/datastore.xml"));
+        assertEquals("Workspace · workspaces/demo/workspace.xml", host.describePath("workspaces/demo/workspace.xml"));
+        assertEquals("Workspace configuration · workspaces/demo/namespace.xml", host.describePath("workspaces/demo/namespace.xml"));
+        assertEquals("Style · styles/default.sld", host.describePath("styles/default.sld"));
+        assertEquals("Layer group · layergroups/base.xml", host.describePath("layergroups/base.xml"));
+        assertEquals("Tile layer · gwc-layers/base.xml", host.describePath("gwc-layers/base.xml"));
+        assertEquals("General configuration · global.xml", host.describePath("global.xml"));
+    }
+
+    @Test
     public void rootInitializeOpenAndCustomRulesUseActiveDataDirectory() throws Exception {
         Path root = temporary.newFolder("data").toPath();
         GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
@@ -103,6 +123,46 @@ public class GeoServerHostTest {
             lifecycle.onRollback(context);
             lifecycle.finished(context);
             verify(geoserver, times(2)).reload();
+        }
+    }
+
+    @Test
+    public void customIgnoreRulesRejectSymlink() throws Exception {
+        Path root = temporary.newFolder("symlink-data").toPath();
+        Files.writeString(root.resolve("outside-ignore"), "secret\n");
+        Files.createSymbolicLink(root.resolve(".gitignore"), root.resolve("outside-ignore"));
+        GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        authenticate("admin", "ROLE_ADMINISTRATOR");
+
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
+            assertThrows(SecurityException.class, () -> new GeoServerHost().customIgnoreRules());
+        }
+    }
+
+    @Test
+    public void discardRestoresFilesAndReloadsGeoServer() throws Exception {
+        Path root = temporary.newFolder("discard-data").toPath();
+        GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
+        GeoServer geoserver = mock(GeoServer.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        authenticate("admin", "ROLE_ADMINISTRATOR");
+        System.setProperty("geoserver.gitconfig.maintenance", "true");
+
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
+            extensions.when(() -> GeoServerExtensions.bean(GeoServer.class)).thenReturn(geoserver);
+            GeoServerHost host = new GeoServerHost();
+            host.initialize();
+            try (GitConfig config = host.open()) {
+                Files.writeString(root.resolve("global.xml"), "saved");
+                config.commit("Save catalog", host.identity());
+                Files.writeString(root.resolve("global.xml"), "pending");
+                host.discardChanges(config);
+            }
+            assertEquals("saved", Files.readString(root.resolve("global.xml")));
+            verify(geoserver).reload();
         }
     }
 
