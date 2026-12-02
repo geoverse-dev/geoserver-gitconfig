@@ -19,17 +19,17 @@
     <dependency><groupId>dev.geoverse</groupId><artifactId>jgit-config</artifactId><version>${jgit-config.version}</version></dependency>
     <dependency><groupId>dev.geoverse</groupId><artifactId>jgit-config-wicket</artifactId><version>${jgit-config.version}</version></dependency>
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
-    <dependency><groupId>org.junit.vintage</groupId><artifactId>junit-vintage-engine</artifactId><version>5.13.4</version><scope>test</scope></dependency>
-    <dependency><groupId>org.apache.wicket</groupId><artifactId>wicket-tester</artifactId><version>10.11.0</version><scope>test</scope></dependency>
-    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.14.2</version><scope>test</scope></dependency>
+    <dependency><groupId>org.junit.vintage</groupId><artifactId>junit-vintage-engine</artifactId><version>5.14.5</version><scope>test</scope></dependency>
+    <dependency><groupId>org.apache.wicket</groupId><artifactId>wicket-tester</artifactId><version>10.12.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.25.0</version><scope>test</scope></dependency>
     <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
   </dependencies>
   <build>
     <plugins>
-      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
-      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version></plugin>
       <plugin>
-        <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.12</version>
+        <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.16</version>
         <executions>
           <execution><goals><goal>prepare-agent</goal></goals></execution>
           <execution>
@@ -42,7 +42,7 @@
         </executions>
       </plugin>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-assembly-plugin</artifactId><version>3.7.1</version>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-assembly-plugin</artifactId><version>3.8.0</version>
         <configuration><descriptors><descriptor>src/assembly/plugin.xml</descriptor></descriptors></configuration>
         <executions><execution><id>plugin</id><phase>package</phase><goals><goal>single</goal></goals></execution></executions>
       </plugin>
