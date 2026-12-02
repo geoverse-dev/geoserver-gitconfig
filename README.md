@@ -5,7 +5,7 @@ A native GeoServer vanilla Web UI extension for saving and recovering catalog co
 ## Build
 Java 17, Maven, GeoServer 3.0.2 baseline. The matching host stack includes Wicket 10.11.0 and Jakarta Servlet. Install `dev.geoverse:jgit-config:0.1.0-SNAPSHOT` and `jgit-config-wicket:0.1.0-SNAPSHOT` locally (`mvn clean install` in each, core first). Then run `mvn clean verify`. Override `-Dgeoserver.version=...` only after checking Wicket, Jakarta Servlet, Spring and security compatibility. The plugin ZIP is in `target/`. Stop GeoServer, back up its data directory, inspect the ZIP for duplicate dependency versions, unpack JARs into `WEB-INF/lib`, restart. Find **Configuration History** in the server menu.
 
-The build enforces at least 85% line coverage with JaCoCo. Repository-local
+The build enforces at least 85% line and branch coverage with JaCoCo. Repository-local
 commands are available through `make test`, `make coverage`, `make verify`, and
 `make clean`. The HTML report is generated at `target/site/jacoco/index.html`.
 

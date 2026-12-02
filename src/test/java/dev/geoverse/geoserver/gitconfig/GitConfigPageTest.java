@@ -12,6 +12,7 @@ import java.util.Locale;
 import org.apache.wicket.Component;
 import org.apache.wicket.resource.loader.IStringResourceLoader;
 import org.apache.wicket.util.tester.WicketTester;
+import org.apache.wicket.util.tester.FormTester;
 import org.geoserver.catalog.Catalog;
 import org.geoserver.config.GeoServer;
 import org.geoserver.config.GeoServerInfo;
@@ -73,6 +74,52 @@ public class GitConfigPageTest {
     }
 
     @Test
+    public void initializationRequiresExplicitConfirmation() throws Exception {
+        Path root = temporary.newFolder("unconfirmed-data").toPath();
+        GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        authenticateAdmin();
+
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
+            WicketTester tester = new WicketTester(new TestApplication());
+            try {
+                tester.startPage(GitConfigPage.class);
+                tester.newFormTester("initialize", false).submit();
+                tester.assertErrorMessages("Confirmation required");
+                assertTrue(Files.notExists(root.resolve(".git")));
+            } finally {
+                tester.destroy();
+            }
+        }
+    }
+
+    @Test
+    public void confirmedInitializationCreatesRepository() throws Exception {
+        Path root = temporary.newFolder("confirmed-data").toPath();
+        GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        authenticateAdmin();
+        System.setProperty("geoserver.gitconfig.maintenance", "true");
+
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
+            WicketTester tester = new WicketTester(new TestApplication());
+            try {
+                tester.startPage(GitConfigPage.class);
+                FormTester form = tester.newFormTester("initialize", false);
+                form.setValue("confirm", true);
+                form.submit();
+                assertTrue(Files.isDirectory(root.resolve(".git")));
+                tester.assertRenderedPage(GitConfigPage.class);
+                tester.assertVisible("history");
+            } finally {
+                tester.destroy();
+            }
+        }
+    }
+
+    @Test
     public void rendersUserHistoryAndAdvancedDiagnosticsForExistingRepository() throws Exception {
         Path root = temporary.newFolder("versioned-data").toPath();
         try (GitConfig config = GitConfig.initialize(root, GeoServerPolicy.create(), new ConfigurationLifecycle() {})) {
@@ -102,6 +149,33 @@ public class GitConfigPageTest {
                 assertTrue(response.contains("data-clean=\"false\""));
                 assertTrue(response.contains("data-changes=\"1\""));
                 tester.assertNoErrorMessage();
+            } finally {
+                tester.destroy();
+            }
+        }
+    }
+
+    @Test
+    public void rendersCleanCatalogStatusAndShortVersion() throws Exception {
+        Path root = temporary.newFolder("clean-versioned-data").toPath();
+        try (GitConfig config = GitConfig.initialize(root, GeoServerPolicy.create(), new ConfigurationLifecycle() {})) {
+            Files.writeString(root.resolve("global.xml"), "<global/>");
+            config.commit("Initial catalog", new GitConfig.Identity("Admin", "admin@localhost"));
+        }
+        GeoServerResourceLoader loader = mock(GeoServerResourceLoader.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        authenticateAdmin();
+
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
+            WicketTester tester = new WicketTester(new TestApplication());
+            try {
+                tester.startPage(GitConfigPage.class);
+                tester.assertLabel("catalogStatusNotice:statusTitle", "Catalog configuration is fully saved");
+                String response = tester.getLastResponseAsString();
+                assertTrue(response.contains("catalog-history-status-clean"));
+                assertTrue(response.contains("data-clean=\"true\""));
+                assertTrue(response.matches("(?s).*data-hash=\"[0-9a-f]{8}\".*"));
             } finally {
                 tester.destroy();
             }
