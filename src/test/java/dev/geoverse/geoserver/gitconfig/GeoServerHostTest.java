@@ -127,6 +127,15 @@ public class GeoServerHostTest {
     }
 
     @Test
+    public void lifecycleUsesCloudOverrideWhenPresent() {
+        ConfigurationLifecycle configured = mock(ConfigurationLifecycle.class);
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean("gitConfigLifecycle")).thenReturn(configured);
+            assertSame(configured, GeoServerHost.lifecycle());
+        }
+    }
+
+    @Test
     public void customIgnoreRulesRejectSymlink() throws Exception {
         Path root = temporary.newFolder("symlink-data").toPath();
         Files.writeString(root.resolve("outside-ignore"), "secret\n");

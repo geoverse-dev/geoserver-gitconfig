@@ -16,7 +16,10 @@ public final class GeoServerHost implements ConfigHost {
   if(access==Access.REMOTE)throw new SecurityException("Remote operations disabled in initial integration");
   if(access==Access.WRITE&&!Boolean.getBoolean("geoserver.gitconfig.maintenance"))throw new SecurityException("Maintenance required");
  }
- static ConfigurationLifecycle lifecycle(){return new ConfigurationLifecycle(){
+ static ConfigurationLifecycle lifecycle(){
+  Object configured=GeoServerExtensions.bean("gitConfigLifecycle");
+  if(configured instanceof ConfigurationLifecycle lifecycle)return lifecycle;
+  return new ConfigurationLifecycle(){
   public void beforeActivation(Context c){new GeoServerHost().authorize(Access.WRITE);}
   public void afterActivation(Context c) throws Exception {GeoServerExtensions.bean(GeoServer.class).reload();}
   public void onRollback(Context c) throws Exception {GeoServerExtensions.bean(GeoServer.class).reload();}

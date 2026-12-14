@@ -1,0 +1,13 @@
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
+  <bean id="gitConfigPage" class="org.geoserver.web.MenuPageInfo">
+    <property name="id" value="gitConfigPage"/>
+    <property name="titleKey" value="GitConfigPage.title"/>
+    <property name="descriptionKey" value="GitConfigPage.description"/>
+    <property name="componentClass" value="dev.geoverse.geoserver.gitconfig.GitConfigPage"/>
+    <property name="category" ref="serverCategory"/>
+  </bean>
+  <bean id="gitConfigCatalogStatusHeader"
+        class="dev.geoverse.geoserver.gitconfig.CatalogStatusHeaderContribution"/>
+</beans>
