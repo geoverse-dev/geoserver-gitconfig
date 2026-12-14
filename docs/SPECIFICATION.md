@@ -1,2 +1,13 @@
 # Specification
-The active filesystem data directory is the Git working tree. A single GeoServer instance is supported. The extension discovers it through GeoServerResourceLoader and uses ConfigHost to supply authorization, identity, policies and lifecycle hooks. ConfigurationManagerPanel provides repository status, changes, history, branches, tags, restore and ignore management. Initialization is explicit; existing repositories are opened, never automatically cloned or reset. Branch activation, checkout and restore invoke GeoServer.reload; rollback reloads the previous configuration. Reload is not proof of semantic validity or atomicity. Full validation, request quiescence and crash recovery are release blockers. Remote and raw content operations are intentionally disabled. No data, logs, temporary files, tile caches or security material are versioned. GWC layer XML may be versioned. Custom ignore rules are editable through the upstream panel; mandatory policy is enforced independently. No Cloud support.
+The active filesystem data directory is the Git working tree. A single GeoServer instance is supported. The extension discovers it through GeoServerResourceLoader and uses ConfigHost to supply authorization, identity, policies and lifecycle hooks. ConfigurationManagerPanel provides repository status, changes, history, branches, tags, restore and ignore management. Initialization is explicit; existing repositories are opened, never automatically cloned or reset. Branch activation, checkout and restore invoke GeoServer.reload; rollback reloads the previous configuration. Reload is not proof of semantic validity or atomicity. Full validation, request quiescence and crash recovery are release blockers. Remote and raw content operations are intentionally disabled. No data, logs, temporary files, tile caches or security material are versioned. GWC layer XML may be versioned. Custom ignore rules are editable through the upstream panel; mandatory policy is enforced independently.
+
+The root artifact remains the vanilla integration. GeoServer Cloud support is
+implemented only by the separate `geoserver-gitconfig-cloud` adapter and only
+for a shared data-directory backend. The adapter is opt-in on the Web UI service
+and fails startup when pgconfig, both backends, or no supported backend is
+selected. It does not turn database-backed catalog state into a filesystem Git
+repository. Cloud restore invokes the standard GeoServer reload lifecycle,
+which publishes a `ReloadEvent` over Spring Cloud Bus so remote services reload
+their local catalog; explicitly disabled event buses fail startup. Cloud writes
+retain the same maintenance-isolation requirement as
+vanilla and do not claim distributed atomicity or online restore safety.

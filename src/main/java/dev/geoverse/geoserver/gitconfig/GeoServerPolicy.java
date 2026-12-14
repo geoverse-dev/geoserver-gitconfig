@@ -12,7 +12,7 @@ public final class GeoServerPolicy {
   patterns.add("(?i).*\\.(?:"+extensions+")"); for(String ext:extensions.split("\\|"))rules.add("*."+ext);
   patterns.add("(?i)(?:.*/)?(?:credentials|secrets|passwords)(?:[./_-].*)?"); rules.addAll(List.of("credentials*","secrets*","passwords*"));
   // Fail closed on unfamiliar file types; application data belongs outside this tree.
-  patterns.add("(?i)(?!\\.gitignore$|(?:workspaces|styles|layergroups|gwc-layers)/.*\\.(?:xml|sld|css|ysld|yaml|yml|json|png|svg|jpg|jpeg|gif)$|[^/]+\\.xml$).+");
+  patterns.add("(?i)(?!\\.gitignore$|updateSequence\\.properties$|(?:workspaces|styles|layergroups|gwc-layers)/.*\\.(?:xml|sld|css|ysld|yaml|yml|json|png|svg|jpg|jpeg|gif)$|[^/]+\\.xml$).+");
   rules.addAll(List.of("/*","!/.gitignore","!/*.xml","!/workspaces/","!/styles/","!/layergroups/","!/gwc-layers/"));
   // Managed exclusions must follow allow rules; ConfigurationPolicy forbids negations, so keep only positive rules.
   rules.removeIf(r->r.startsWith("!")||r.equals("/*"));

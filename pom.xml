@@ -2,11 +2,11 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.geoverse</groupId>
   <artifactId>geoserver-gitconfig</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <properties>
     <geoserver.version>3.0.2</geoserver.version>
-    <jgit-config.version>0.1.0-SNAPSHOT</jgit-config.version>
+    <jgit-config.version>0.1.0</jgit-config.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

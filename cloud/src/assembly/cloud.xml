@@ -1,0 +1,21 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0">
+  <id>cloud</id>
+  <formats><format>zip</format></formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <scope>runtime</scope>
+      <useProjectArtifact>true</useProjectArtifact>
+      <excludes>
+        <exclude>org.springframework:*</exclude>
+        <exclude>org.springframework.boot:*</exclude>
+        <exclude>org.slf4j:*</exclude>
+        <exclude>org.apache.wicket:*</exclude>
+        <exclude>org.geoserver:*</exclude>
+        <exclude>org.geoserver.web:*</exclude>
+        <exclude>commons-codec:commons-codec</exclude>
+      </excludes>
+      <outputDirectory>/</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>

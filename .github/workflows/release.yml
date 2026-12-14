@@ -29,28 +29,32 @@ jobs:
           test "${project_version}" = "${release_version}-SNAPSHOT"
           echo "RELEASE_VERSION=${release_version}" >> "${GITHUB_ENV}"
       - name: Install matching core release
-        run: mvn -B -f jgit-config/pom.xml versions:set -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false && mvn -B -f jgit-config/pom.xml clean install
+        run: mvn -B -f jgit-config/pom.xml versions:set -DnewVersion=0.1.0 -DgenerateBackupPoms=false && mvn -B -f jgit-config/pom.xml clean install
       - name: Install matching Wicket release
         run: |
-          mvn -B -f jgit-config-wicket/pom.xml versions:set -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
-          mvn -B -f jgit-config-wicket/pom.xml versions:set-property -Dproperty=jgit-config.version -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
+          mvn -B -f jgit-config-wicket/pom.xml versions:set -DnewVersion=0.1.0 -DgenerateBackupPoms=false
+          mvn -B -f jgit-config-wicket/pom.xml versions:set-property -Dproperty=jgit-config.version -DnewVersion=0.1.0 -DgenerateBackupPoms=false
           mvn -B -f jgit-config-wicket/pom.xml clean install
       - name: Set extension release versions
         working-directory: geoserver-gitconfig
         run: |
           mvn -B versions:set -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
-          mvn -B versions:set-property -Dproperty=jgit-config.version -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
+          mvn -B versions:set-property -Dproperty=jgit-config.version -DnewVersion=0.1.0 -DgenerateBackupPoms=false
+          mvn -B -f cloud/pom.xml versions:set -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
+          mvn -B -f cloud/pom.xml versions:set-property -Dproperty=geoserver-gitconfig.version -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
       - name: Test and package extension
         working-directory: geoserver-gitconfig
-        run: mvn -B --no-transfer-progress clean verify
+        run: |
+          mvn -B --no-transfer-progress clean install
+          mvn -B --no-transfer-progress -f cloud/pom.xml clean verify
       - name: Stage checksums
         working-directory: geoserver-gitconfig
         shell: bash
         run: |
           cp pom.xml "target/geoserver-gitconfig-${RELEASE_VERSION}.pom"
           cd target
-          sha256sum "geoserver-gitconfig-${RELEASE_VERSION}.jar" "geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip" "geoserver-gitconfig-${RELEASE_VERSION}.pom" > SHA256SUMS
+          sha256sum "geoserver-gitconfig-${RELEASE_VERSION}.jar" "geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip" "geoserver-gitconfig-${RELEASE_VERSION}.pom" "../cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar" "../cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip" > SHA256SUMS
       - name: Create GitHub release
         working-directory: geoserver-gitconfig
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create "${GITHUB_REF_NAME}" target/geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip target/geoserver-gitconfig-${RELEASE_VERSION}.jar target/geoserver-gitconfig-${RELEASE_VERSION}.pom target/SHA256SUMS --title "GeoServer GitConfig ${RELEASE_VERSION}" --generate-notes
+        run: gh release create "${GITHUB_REF_NAME}" target/geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip target/geoserver-gitconfig-${RELEASE_VERSION}.jar target/geoserver-gitconfig-${RELEASE_VERSION}.pom cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar target/SHA256SUMS --title "GeoServer GitConfig ${RELEASE_VERSION}" --generate-notes
