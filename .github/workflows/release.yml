@@ -52,9 +52,11 @@ jobs:
         shell: bash
         run: |
           cp pom.xml "target/geoserver-gitconfig-${RELEASE_VERSION}.pom"
+          cp "cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar" target/
+          cp "cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip" target/
           cd target
-          sha256sum "geoserver-gitconfig-${RELEASE_VERSION}.jar" "geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip" "geoserver-gitconfig-${RELEASE_VERSION}.pom" "../cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar" "../cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip" > SHA256SUMS
+          sha256sum "geoserver-gitconfig-${RELEASE_VERSION}.jar" "geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip" "geoserver-gitconfig-${RELEASE_VERSION}.pom" "geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar" "geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip" > SHA256SUMS
       - name: Create GitHub release
         working-directory: geoserver-gitconfig
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create "${GITHUB_REF_NAME}" target/geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip target/geoserver-gitconfig-${RELEASE_VERSION}.jar target/geoserver-gitconfig-${RELEASE_VERSION}.pom cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip cloud/target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar target/SHA256SUMS --title "GeoServer GitConfig ${RELEASE_VERSION}" --generate-notes
+        run: gh release create "${GITHUB_REF_NAME}" target/geoserver-gitconfig-${RELEASE_VERSION}-plugin.zip target/geoserver-gitconfig-${RELEASE_VERSION}.jar target/geoserver-gitconfig-${RELEASE_VERSION}.pom target/geoserver-gitconfig-cloud-${RELEASE_VERSION}-cloud.zip target/geoserver-gitconfig-cloud-${RELEASE_VERSION}.jar target/SHA256SUMS --title "GeoServer GitConfig ${RELEASE_VERSION}" --generate-notes
