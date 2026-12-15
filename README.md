@@ -2,6 +2,53 @@
 
 A native GeoServer vanilla Web UI extension for saving and recovering catalog configurations. Git is an internal implementation detail: the main **Configuration History** page uses catalog-oriented language for pending changes, saved versions and restoration, while technical operations remain under **Advanced diagnostics**. It embeds `jgit-config-wicket` and uses `jgit-config` directly. No standalone server, REST API or duplicated Git logic.
 
+## Catalog history for GeoServer administrators
+
+Managing a GeoServer catalog eventually raises a practical question: how can
+its configuration be versioned and safely restored? Git provides a sound
+foundation, but staging, commits, branches, resets, and working trees are not
+the language most map-server administrators should need for routine catalog
+management.
+
+GeoServer GitConfig translates that workflow into catalog-oriented operations:
+
+- See whether the catalog contains unsaved changes.
+- Review the files affected by those changes.
+- Save the current catalog as a named version.
+- Browse previously saved versions and inspect what changed.
+- Restore the catalog to a previous state without deleting later history.
+- Detect changes made through both the GeoServer Web UI and REST API.
+
+REST operations are not committed automatically. They modify the same Data
+Directory and therefore appear as pending changes that an administrator can
+review and consolidate into a saved version.
+
+## Demo
+
+[![GeoServer GitConfig Cloud catalog history demonstration](docs/media/geoserver-gitconfig-cloud-demo.webp)](https://geoverse.dev/geoserver-gitconfig.html#demo)
+
+The animated preview shows the acceptance flow running against GeoServer Cloud:
+catalog changes are detected, reviewed, saved, and restored, with the resulting
+catalog behavior verified through GeoServer. [Watch the full video with
+controls on geoverse.dev](https://geoverse.dev/geoserver-gitconfig.html#demo).
+
+## Reusable architecture
+
+The implementation is intentionally split into three projects:
+
+- [`jgit-config`](https://github.com/geoverse-dev/jgit-config) provides the
+  GeoServer-independent Java API for inspecting, versioning, and restoring
+  filesystem configuration.
+- [`jgit-config-wicket`](https://github.com/geoverse-dev/jgit-config-wicket)
+  provides reusable Apache Wicket components for status, history, changes,
+  diffs, and restoration workflows.
+- `geoserver-gitconfig` connects those libraries to the GeoServer catalog,
+  administrator authorization, Web UI, lifecycle, and GeoServer Cloud event
+  bus.
+
+This separation keeps Git operations out of the GeoServer integration and
+makes the same configuration-history model reusable in other Java applications.
+
 ## Build
 Java 17, Maven, GeoServer 3.0.2 baseline. The matching host stack includes Wicket 10.11.0 and Jakarta Servlet. Install `dev.geoverse:jgit-config:0.1.0` and `jgit-config-wicket:0.1.0` locally (core first) when building from source. Then run `mvn clean verify`. Override `-Dgeoserver.version=...` only after checking Wicket, Jakarta Servlet, Spring and security compatibility. The plugin ZIP is in `target/`. Stop GeoServer, back up its data directory, inspect the ZIP for duplicate dependency versions, unpack JARs into `WEB-INF/lib`, restart. Find **Configuration History** in the server menu.
 
@@ -32,6 +79,12 @@ Cloud's standard `ReloadEvent` over Spring Cloud Bus to reload the catalog in
 the other services. GitConfig disabled does not affect either backend. Cloud
 support is gated by the image-level distributed E2E described below. See
 [`docs/GEOSERVER-CLOUD.md`](docs/GEOSERVER-CLOUD.md).
+
+GeoServer Cloud support applies only to the shared Data Directory catalog
+profile. It is deliberately incompatible with `pgconfig`: filesystem Git
+history and a database-backed catalog are different storage models and must not
+be combined. Catalog mutations and restores still require an appropriate
+maintenance window and a single designated writer.
 
 The build enforces at least 85% line and branch coverage with JaCoCo. Repository-local
 commands are available through `make test`, `make coverage`, `make verify`, and
