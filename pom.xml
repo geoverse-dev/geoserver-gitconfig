@@ -5,7 +5,7 @@
   <version>0.2.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <properties>
-    <geoserver.version>3.0.2</geoserver.version>
+    <geoserver.version>3.0.3</geoserver.version>
     <jgit-config.version>0.1.0</jgit-config.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -20,14 +20,14 @@
     <dependency><groupId>dev.geoverse</groupId><artifactId>jgit-config-wicket</artifactId><version>${jgit-config.version}</version></dependency>
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
     <dependency><groupId>org.junit.vintage</groupId><artifactId>junit-vintage-engine</artifactId><version>5.14.5</version><scope>test</scope></dependency>
-    <dependency><groupId>org.apache.wicket</groupId><artifactId>wicket-tester</artifactId><version>10.12.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.apache.wicket</groupId><artifactId>wicket-tester</artifactId><version>10.13.0</version><scope>test</scope></dependency>
     <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.25.0</version><scope>test</scope></dependency>
     <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
   </dependencies>
   <build>
     <plugins>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version></plugin>
-      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.7.0</version></plugin>
       <plugin>
         <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.16</version>
         <executions>
