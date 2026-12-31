@@ -20,7 +20,16 @@ public class GitConfigPage extends GeoServerBasePage {
     public GitConfigPage() {
         GeoServerHost host = new GeoServerHost();
         host.authorize(ConfigHost.Access.READ);
-        CatalogState state = loadState(host);
+        boolean pending=host.activationPending();
+        CatalogState state = pending?new CatalogState(true,false,0,"","pending"):loadState(host);
+        Label activationStatus=new Label("activationStatus",org.apache.wicket.model.Model.of(host.activationSummary()));
+        activationStatus.setOutputMarkupId(true);add(activationStatus);
+        if(pending)add(new org.apache.wicket.ajax.AbstractAjaxTimerBehavior(java.time.Duration.ofSeconds(1)){
+            @Override protected void onTimer(org.apache.wicket.ajax.AjaxRequestTarget target){
+                new GeoServerHost().authorize(ConfigHost.Access.READ);
+                if(!new GeoServerHost().activationPending()){stop(target);setResponsePage(GitConfigPage.class);}
+            }
+        });
 
         WebMarkupContainer source = new WebMarkupContainer("statusSource");
         source.setMarkupId("gitconfig-status-source");
@@ -35,10 +44,10 @@ public class GitConfigPage extends GeoServerBasePage {
         WebMarkupContainer statusNotice = new WebMarkupContainer("catalogStatusNotice");
         statusNotice.add(AttributeModifier.replace("class", "catalog-history-status "
                 + (state.clean() ? "catalog-history-status-clean" : "catalog-history-status-pending")));
-        statusNotice.add(new Label("statusTitle", state.clean()
+        statusNotice.add(new Label("statusTitle", pending?"Catalog activation in progress":state.clean()
                 ? "Catalog configuration is fully saved"
                 : "Catalog changes are waiting to be saved"));
-        statusNotice.add(new Label("statusDetail", state.clean()
+        statusNotice.add(new Label("statusDetail", pending?"Reload and verification are pending. Keep maintenance isolation in place.":state.clean()
                 ? state.branch() + " · version " + state.shortHash()
                 : state.changes() + " pending changes · " + state.branch()
                         + " · saved version " + state.shortHash()));
@@ -48,9 +57,11 @@ public class GitConfigPage extends GeoServerBasePage {
         add(new Label("notice", Boolean.getBoolean("geoserver.gitconfig.maintenance")
                 ? "Maintenance mode is enabled for catalog history operations."
                 : "Catalog history is currently read-only."));
-        if (state.repository()) {
+        if(pending){
+            for(String id:java.util.List.of("history","advancedHistory","manager","initialize","synchronization"))add(new WebMarkupContainer(id).setVisible(false));
+        } else if (state.repository()) {
             add(new SynchronizationPanel("synchronization",host,()->{
-                getSession().success("Remote update applied. Verify the catalog and map services before ending maintenance.");
+                getSession().success(host.activationPending()?"Remote update queued; reload and verification are pending.":"Remote update applied and verified.");
                 setResponsePage(GitConfigPage.class);
             }));
             add(new ConfigurationHistoryPanel("history", host, ConfigurationHistoryPanel.Mode.BASIC));

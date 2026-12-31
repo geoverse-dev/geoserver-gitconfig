@@ -51,6 +51,19 @@ public class GitConfigPageTest {
         assertEquals("CatalogStatusHeader.js", contribution.getJavaScriptFilename());
     }
 
+    @Test public void pendingActivationShowsProgressWithoutOpeningTheRepository() throws Exception {
+        authenticateAdmin();var dispatcher=mock(ActivationDispatcher.class);when(dispatcher.active()).thenReturn(true);when(dispatcher.summary()).thenReturn("Applying and verifying the catalog.");
+        try(var extensions=mockStatic(GeoServerExtensions.class)){
+            extensions.when(()->GeoServerExtensions.bean("gitConfigActivationDispatcher")).thenReturn(dispatcher);
+            var tester=new WicketTester(new TestApplication());
+            try{
+                tester.startPage(GitConfigPage.class);tester.assertInvisible("history");tester.assertInvisible("initialize");
+                tester.assertLabel("activationStatus","Applying and verifying the catalog.");
+                tester.assertLabel("catalogStatusNotice:statusTitle","Catalog activation in progress");
+            }finally{tester.destroy();}
+        }
+    }
+
     @Test
     public void rendersExplicitInitializationWhenRepositoryDoesNotExist() throws Exception {
         Path root = temporary.newFolder("data").toPath();

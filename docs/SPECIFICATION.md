@@ -8,8 +8,13 @@ fast-forward update and ahead/behind state. Reusable Wicket code owns the
 optional synchronization panel. GeoServer supplies authorization, credentials
 and maintenance/reload lifecycle. Fetch and publish never activate a catalog;
 remote activation requires a clean working tree and explicit maintenance.
-The current Cloud lifecycle schedules reload asynchronously; synchronization
-messages require operator verification and do not claim verified convergence.
+Activation verifies that tracked catalog resources can be found by ID after
+reload, including names and layer resource/default-style bindings. Failure
+restores the previous tree, reloads it and verifies recovery. The UI distinguishes
+pending, verified, recovered and recovery-required states. This is not complete
+semantic validation of every setting or external data source. The core journal
+detects interrupted activation and blocks further mutations; manual recovery is
+still required after an interruption.
 
 The root artifact remains the vanilla integration. GeoServer Cloud support is
 implemented only by the separate `geoserver-gitconfig-cloud` adapter and only
@@ -21,3 +26,9 @@ which publishes a `ReloadEvent` over Spring Cloud Bus so remote services reload
 their local catalog; explicitly disabled event buses fail startup. Cloud writes
 retain the same maintenance-isolation requirement as
 vanilla and do not claim distributed atomicity or online restore safety.
+
+Cloud dispatches the entire activation transaction outside the Wicket request,
+then verifies the local catalog and configured WMS/REST consumers within a
+bounded observation window. Missing probe configuration rejects activation.
+Only the configured endpoints and enabled layer bindings are observed; this is
+not a distributed transaction or proof that every service has converged.

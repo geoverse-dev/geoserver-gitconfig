@@ -10,6 +10,7 @@ import java.util.concurrent.Executor;
 import org.geoserver.config.GeoServer;
 import dev.geoverse.jgitconfig.ConfigurationLifecycle;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.geoserver.platform.GeoServerResourceLoader;
 
 /** Activates GeoServer GitConfig only on a GeoServer Cloud datadir Web UI service. */
 @AutoConfiguration(
@@ -40,7 +41,12 @@ public class GitConfigCloudAutoConfiguration {
 
     @Bean("gitConfigLifecycle")
     ConfigurationLifecycle gitConfigLifecycle(
-            GeoServer geoServer, @Qualifier("applicationTaskExecutor") Executor executor) {
-        return new GitConfigCloudLifecycle(geoServer, executor);
+            GeoServer geoServer, GeoServerResourceLoader loader,Environment environment) throws Exception {
+        return new GitConfigCloudLifecycle(geoServer,loader.getBaseDirectory().toPath().toRealPath(),new CloudConvergenceVerifier(environment,geoServer));
+    }
+
+    @Bean("gitConfigActivationDispatcher")
+    dev.geoverse.geoserver.gitconfig.ActivationDispatcher gitConfigActivationDispatcher(@Qualifier("applicationTaskExecutor") Executor executor){
+        return new CloudActivationDispatcher(executor,java.time.Duration.ofSeconds(2));
     }
 }

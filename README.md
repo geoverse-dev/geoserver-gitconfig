@@ -52,6 +52,20 @@ In Cloud `datadir`, all nodes see one shared NFS Data Directory and repository.
 Only the designated Web UI writer performs GitConfig operations. Independent
 clones per node and automatic background synchronization are outside this flow.
 
+Activation now verifies saved catalog identities and layer bindings after reload.
+If verification fails, it restores and verifies the previous catalog. The page
+reports pending activation, verified completion, verified recovery, or recovery
+requiring administrator attention. Eligible reload normalization is recorded
+with the operator identity. An interrupted activation blocks further mutations;
+the journal is a diagnostic safeguard, not automatic crash recovery.
+
+Cloud performs the whole transaction outside the Wicket request and additionally
+requires configured consumer checks. Set `GEOSERVER_GITCONFIG_VERIFY_WMS_URLS`
+and/or `GEOSERVER_GITCONFIG_VERIFY_REST_URLS`, plus optional verification username
+and password, in the external environment. See
+[Cloud operations](docs/GEOSERVER-CLOUD.md#operations) for endpoint constraints,
+verification bounds and recovery behavior. Maintenance isolation remains required.
+
 For branch integration builds, install both companion libraries and use
 `mvn -Djgit-config.version=0.1.0-SNAPSHOT clean verify` to consume their current
 development artifacts rather than the released `0.1.0` libraries.

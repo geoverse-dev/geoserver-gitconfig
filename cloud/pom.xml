@@ -31,6 +31,7 @@
     <repository><id>osgeo</id><url>https://repo.osgeo.org/repository/release/</url></repository>
   </repositories>
   <dependencies>
+    <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.1.0</version><scope>test</scope></dependency>
     <dependency>
       <groupId>dev.geoverse</groupId>
       <artifactId>geoserver-gitconfig</artifactId>

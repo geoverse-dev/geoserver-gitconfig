@@ -125,60 +125,56 @@ class GitConfigCloudAutoConfigurationTest {
     }
 
     @Test
-    void cloudLifecycleDefersReloadUntilTheRequestCanComplete() throws Exception {
+    void cloudLifecycleReloadIsSynchronousAndFailuresPropagate() throws Exception {
         GeoServer geoServer = mock(GeoServer.class);
-        var tasks = new ArrayDeque<Runnable>();
-        var lifecycle = new GitConfigCloudLifecycle(geoServer, tasks::add, Duration.ZERO);
+        var lifecycle = new GitConfigCloudLifecycle(geoServer,java.nio.file.Path.of("."),new CloudConvergenceVerifier(new MockEnvironment(),geoServer));
 
         lifecycle.afterActivation(
                 new dev.geoverse.jgitconfig.ConfigurationLifecycle.Context("old", "new", "restore"));
 
-        assertThat(tasks).hasSize(1);
-        tasks.remove().run();
         verify(geoServer).reload();
 
         lifecycle.onRollback(
                 new dev.geoverse.jgitconfig.ConfigurationLifecycle.Context("new", "old", "restore"));
-        tasks.remove().run();
         verify(geoServer, times(2)).reload();
     }
 
     @Test
-    void cloudLifecycleContainsAsynchronousReloadFailures() throws Exception {
+    void cloudLifecycleDoesNotHideReloadFailuresFromCoreRecovery() throws Exception {
         GeoServer geoServer = mock(GeoServer.class);
         doThrow(new Exception("reload failed")).when(geoServer).reload();
-        var tasks = new ArrayDeque<Runnable>();
-        var lifecycle = new GitConfigCloudLifecycle(geoServer, tasks::add, Duration.ZERO);
-        lifecycle.afterActivation(
-                new dev.geoverse.jgitconfig.ConfigurationLifecycle.Context("old", "new", "restore"));
-
-        tasks.remove().run();
+        var lifecycle = new GitConfigCloudLifecycle(geoServer,java.nio.file.Path.of("."),new CloudConvergenceVerifier(new MockEnvironment(),geoServer));
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->lifecycle.afterActivation(
+                new dev.geoverse.jgitconfig.ConfigurationLifecycle.Context("old", "new", "restore"))).hasMessage("reload failed");
         verify(geoServer).reload();
     }
 
     @Test
     void cloudLifecycleRejectsMissingDependencies() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new GitConfigCloudLifecycle(null, Runnable::run));
+                .isThrownBy(() -> new GitConfigCloudLifecycle(null,java.nio.file.Path.of("."),null));
         assertThatNullPointerException()
-                .isThrownBy(() -> new GitConfigCloudLifecycle(mock(GeoServer.class), null));
+                .isThrownBy(() -> new GitConfigCloudLifecycle(mock(GeoServer.class),null,null));
         assertThatNullPointerException()
                 .isThrownBy(
                         () ->
                                 new GitConfigCloudLifecycle(
-                                        mock(GeoServer.class), Runnable::run, null));
+                                        mock(GeoServer.class),java.nio.file.Path.of("."),null));
     }
 
     @Test
-    void autoConfigurationCreatesDelayedCloudLifecycle() throws Exception {
+    void autoConfigurationCreatesSynchronousLifecycleAndOffRequestDispatcher() throws Exception {
         var tasks = new ArrayDeque<Runnable>();
         var configuration = new GitConfigCloudAutoConfiguration();
-        var lifecycle = configuration.gitConfigLifecycle(mock(GeoServer.class), tasks::add);
+        var loader=mock(org.geoserver.platform.GeoServerResourceLoader.class);
+        org.mockito.Mockito.when(loader.getBaseDirectory()).thenReturn(new java.io.File("."));
+        var lifecycle = configuration.gitConfigLifecycle(mock(GeoServer.class),loader,new MockEnvironment());
 
         lifecycle.afterActivation(
                 new dev.geoverse.jgitconfig.ConfigurationLifecycle.Context("old", "new", "restore"));
 
         assertThat(lifecycle).isInstanceOf(GitConfigCloudLifecycle.class);
         assertThat(tasks).isEmpty();
+        assertThat(configuration.gitConfigActivationDispatcher(tasks::add)).isInstanceOf(CloudActivationDispatcher.class);
     }
 }

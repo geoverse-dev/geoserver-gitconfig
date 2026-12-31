@@ -112,15 +112,27 @@ public class GeoServerHostTest {
         GeoServer geoserver = mock(GeoServer.class);
         authenticate("admin", "ROLE_ADMINISTRATOR");
         System.setProperty("geoserver.gitconfig.maintenance", "true");
-        ConfigurationLifecycle.Context context = new ConfigurationLifecycle.Context("old", "new", "checkout");
+        Path root=temporary.newFolder("lifecycle-data").toPath();
+        GeoServerResourceLoader loader=mock(GeoServerResourceLoader.class);
+        when(loader.getBaseDirectory()).thenReturn(root.toFile());
+        String commit;
+        try(var config=GitConfig.initialize(root,GeoServerPolicy.create(),new ConfigurationLifecycle(){})){
+            Files.writeString(root.resolve("global.xml"),"<global/>");
+            commit=config.commit("initial",new GitConfig.Identity("test","test@example.org")).id();
+        }
+        when(geoserver.getCatalog()).thenReturn(mock(org.geoserver.catalog.Catalog.class));
+        ConfigurationLifecycle.Context context = new ConfigurationLifecycle.Context(commit,commit,"checkout");
 
         try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
             extensions.when(() -> GeoServerExtensions.bean(GeoServer.class)).thenReturn(geoserver);
+            extensions.when(() -> GeoServerExtensions.bean(GeoServerResourceLoader.class)).thenReturn(loader);
             ConfigurationLifecycle lifecycle = GeoServerHost.lifecycle();
             lifecycle.beforeActivation(context);
             lifecycle.validate(context);
             lifecycle.afterActivation(context);
+            lifecycle.verifyActivation(context);
             lifecycle.onRollback(context);
+            lifecycle.verifyRollback(context);
             lifecycle.finished(context);
             verify(geoserver, times(2)).reload();
         }
