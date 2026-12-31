@@ -1,4 +1,15 @@
 # Specification
+The v0.3.0 candidate adds complete candidate validation, including active catalog
+identities/bindings through GeoServer APIs, and structural saved-reference checks
+before publication/export. Default-workspace aliases are references, not duplicate
+resource definitions. Warnings are separate from blockers. Previews/comparison
+use validated bounded snapshots, escaped output and a distinct preview permission;
+unrestricted raw history access remains disabled. Downloads reauthorize/revalidate.
+Executed operations record authenticated, bounded audit metadata under .git,
+outside Git/export; audit errors are surfaced and are not transactional with Git.
+The global indicator includes observed backup and activation/recovery state.
+See RELEASE.md for the runtime matrix, dependency/SBOM scope, gates and rollback.
+
 The active filesystem data directory is the Git working tree. The extension discovers it through GeoServerResourceLoader and uses ConfigHost to supply authorization, identity, policies and lifecycle hooks. ConfigurationManagerPanel provides repository status, changes, history, branches, tags, restore and ignore management. Initialization is explicit; existing repositories are opened, never automatically cloned or reset. Branch activation, checkout and restore invoke GeoServer.reload; rollback reloads the previous configuration. Reload is not proof of semantic validity or atomicity. Full validation, request quiescence and crash recovery are release blockers. Raw content operations remain disabled. No data, logs, temporary files, tile caches or security material are versioned. GWC layer XML may be versioned. Custom ignore rules are editable through the upstream panel; mandatory policy is enforced independently.
 
 Local operation is the default. The host may configure one exact HTTPS remote

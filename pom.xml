@@ -2,11 +2,11 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.geoverse</groupId>
   <artifactId>geoserver-gitconfig</artifactId>
-  <version>0.2.0-SNAPSHOT</version>
+  <version>0.3.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <properties>
     <geoserver.version>3.0.2</geoserver.version>
-    <jgit-config.version>0.1.0-SNAPSHOT</jgit-config.version>
+    <jgit-config.version>0.3.0-SNAPSHOT</jgit-config.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
@@ -14,6 +14,7 @@
     <repository><id>osgeo</id><url>https://repo.osgeo.org/repository/release/</url></repository>
   </repositories>
   <dependencies>
+    <dependency><groupId>org.apache.wicket</groupId><artifactId>wicket-core</artifactId><version>10.12.0</version><scope>provided</scope></dependency>
     <dependency><groupId>org.geoserver.web</groupId><artifactId>gs-web-core</artifactId><version>${geoserver.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>org.geoserver</groupId><artifactId>gs-main</artifactId><version>${geoserver.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>dev.geoverse</groupId><artifactId>jgit-config</artifactId><version>${jgit-config.version}</version></dependency>
@@ -26,6 +27,11 @@
   </dependencies>
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.cyclonedx</groupId><artifactId>cyclonedx-maven-plugin</artifactId><version>2.9.3</version>
+        <configuration><schemaVersion>1.6</schemaVersion><includeProvidedScope>false</includeProvidedScope><includeTestScope>false</includeTestScope><outputFormat>all</outputFormat></configuration>
+        <executions><execution><phase>package</phase><goals><goal>makeBom</goal></goals></execution></executions>
+      </plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version></plugin>
       <plugin>

@@ -29,7 +29,12 @@ public final class CatalogSnapshot {
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA,"");
         factory.setXIncludeAware(false);factory.setExpandEntityReferences(false);
-        return factory.newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
+        var builder=factory.newDocumentBuilder();
+        builder.setErrorHandler(new org.xml.sax.helpers.DefaultHandler(){
+            @Override public void error(org.xml.sax.SAXParseException failure)throws org.xml.sax.SAXException{throw failure;}
+            @Override public void fatalError(org.xml.sax.SAXParseException failure)throws org.xml.sax.SAXException{throw failure;}
+        });
+        return builder.parse(new ByteArrayInputStream(bytes));
     }
 
     public static String child(Element element,String name) {
@@ -45,13 +50,17 @@ public final class CatalogSnapshot {
     }
 
     public static CatalogSnapshot read(Path root,String commit) throws Exception {
-        var entries=new ArrayList<Entry>();
         try(var config=GitConfig.open(root,GeoServerPolicy.create(),new ConfigurationLifecycle(){})) {
-            var files=config.files(commit);
+            return read(config.snapshot(commit));
+        }
+    }
+    public static CatalogSnapshot read(dev.geoverse.jgitconfig.ConfigurationSnapshot snapshot) throws Exception {
+        var entries=new ArrayList<Entry>();
+            var files=snapshot.paths();
             if(files.size()>20000)throw new IOException("Too many catalog files to verify");
             for(var file:files) {
-                if(!file.path().endsWith(".xml"))continue;
-                Element element=xml(config.readFile(commit,file.path())).getDocumentElement();
+                if(!file.endsWith(".xml"))continue;
+                Element element=xml(snapshot.read(file)).getDocumentElement();
                 String kind=element.getTagName();
                 if(!List.of("workspace","namespace","dataStore","coverageStore","featureType","coverage","layer","layerGroup","style").contains(kind))continue;
                 String id=child(element,"id");
@@ -59,7 +68,6 @@ public final class CatalogSnapshot {
                 String name=child(element,kind.equals("namespace")?"prefix":"name");
                 entries.add(new Entry(kind,id,name,reference(element,"resource"),reference(element,"defaultStyle")));
             }
-        }
         return new CatalogSnapshot(entries);
     }
 

@@ -4,6 +4,26 @@ A native GeoServer vanilla Web UI extension for saving and recovering catalog co
 
 ## Catalog history for GeoServer administrators
 
+### v0.3.0 candidate
+
+Pending and saved configuration can be reviewed with bounded, escaped previews
+and a two-version comparison. XML catalog references are checked before saving,
+publishing or exporting, with blockers separated from warnings. Validation does
+not open external data sources or prove every service setting is correct.
+Download selected snapshots without Git metadata or protected configuration;
+permissions and policy are checked again on the download request.
+
+Operations executed through GitConfig record authenticated user, timestamp,
+action, immutable revision and outcome in `.git/gitconfig-audit.jsonl`. Audit
+metadata is excluded from Git and exports; arbitrary Web UI/REST filesystem
+changes are not attributed to an actor by this log. Archive it operationally
+before its 8 MiB bound is reached. Audit failure blocks/reports the operation;
+there is no atomic transaction between Git and the audit file.
+
+The global indicator includes local revision/pending state, the last observed
+remote state and activation/recovery result. It never fetches a remote silently.
+See [release preparation and rollback](docs/RELEASE.md) before publication.
+
 ### Development: external credentials for v0.3.0
 
 Run `make setup` to create a local `.env` from `.env.example` with mode `0600`.
@@ -67,8 +87,8 @@ and password, in the external environment. See
 verification bounds and recovery behavior. Maintenance isolation remains required.
 
 For branch integration builds, install both companion libraries and use
-`mvn -Djgit-config.version=0.1.0-SNAPSHOT clean verify` to consume their current
-development artifacts rather than the released `0.1.0` libraries.
+`mvn -Djgit-config.version=0.3.0-SNAPSHOT clean verify` to consume their current
+development artifacts rather than older released libraries.
 
 CI pins compatible companion source commits in `.github/workflows/ci.yml`
 (`JGIT_CONFIG_REF` and `JGIT_CONFIG_WICKET_REF`) and installs their original
@@ -121,7 +141,15 @@ This separation keeps Git operations out of the GeoServer integration and
 makes the same configuration-history model reusable in other Java applications.
 
 ## Build
-Java 17, Maven, GeoServer 3.0.2 baseline. The matching host stack includes Wicket 10.11.0 and Jakarta Servlet. Install `dev.geoverse:jgit-config:0.1.0` and `jgit-config-wicket:0.1.0` locally (core first) when building from source. Then run `mvn clean verify`. Override `-Dgeoserver.version=...` only after checking Wicket, Jakarta Servlet, Spring and security compatibility. The plugin ZIP is in `target/`. Stop GeoServer, back up its data directory, inspect the ZIP for duplicate dependency versions, unpack JARs into `WEB-INF/lib`, restart. Find **Configuration History** in the server menu.
+Java 17 and Maven are required. Compile against GeoServer 3.0.2 provided APIs;
+release acceptance uses vanilla 3.0.3 and Cloud 3.1.0-SNAPSHOT. The host must
+provide Wicket 10.12+ and Jakarta Servlet; the old vanilla 3.0.2 image's Wicket
+10.11.0 has known advisories. Install `dev.geoverse:jgit-config:0.3.0-SNAPSHOT`
+and `jgit-config-wicket:0.3.0-SNAPSHOT` locally, core first, then run `mvn clean verify`.
+Override `-Dgeoserver.version=...` only after checking the full host stack.
+Stop GeoServer, back up its Data Directory, inspect the plugin ZIP for duplicate
+dependencies, replace plugin JARs as a set, restart and find **Configuration History**
+in the server menu. See [release operations](docs/RELEASE.md).
 
 Use `make verify` for the vanilla extension and `make cloud-verify` for the
 separate GeoServer Cloud adapter. `make verify-all` runs both and produces the

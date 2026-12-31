@@ -21,7 +21,7 @@ public class GitConfigPage extends GeoServerBasePage {
         GeoServerHost host = new GeoServerHost();
         host.authorize(ConfigHost.Access.READ);
         boolean pending=host.activationPending();
-        CatalogState state = pending?new CatalogState(true,false,0,"","pending"):loadState(host);
+        CatalogState state = pending?new CatalogState(true,false,0,"","pending","Activation pending",true):loadState(host);
         Label activationStatus=new Label("activationStatus",org.apache.wicket.model.Model.of(host.activationSummary()));
         activationStatus.setOutputMarkupId(true);add(activationStatus);
         if(pending)add(new org.apache.wicket.ajax.AbstractAjaxTimerBehavior(java.time.Duration.ofSeconds(1)){
@@ -38,17 +38,20 @@ public class GitConfigPage extends GeoServerBasePage {
                 AttributeModifier.replace("data-clean", Boolean.toString(state.clean())),
                 AttributeModifier.replace("data-changes", Integer.toString(state.changes())),
                 AttributeModifier.replace("data-branch", state.branch()),
-                AttributeModifier.replace("data-hash", state.shortHash()));
+                AttributeModifier.replace("data-hash", state.shortHash()),
+                AttributeModifier.replace("data-backup", state.backup()),
+                AttributeModifier.replace("data-activation",host.activationSummary()),
+                AttributeModifier.replace("data-attention",Boolean.toString(state.attention())));
         add(source);
 
         WebMarkupContainer statusNotice = new WebMarkupContainer("catalogStatusNotice");
         statusNotice.add(AttributeModifier.replace("class", "catalog-history-status "
                 + (state.clean() ? "catalog-history-status-clean" : "catalog-history-status-pending")));
         statusNotice.add(new Label("statusTitle", pending?"Catalog activation in progress":state.clean()
-                ? "Catalog configuration is fully saved"
+                ? state.attention()?"Catalog history requires attention":"Catalog configuration is fully saved"
                 : "Catalog changes are waiting to be saved"));
         statusNotice.add(new Label("statusDetail", pending?"Reload and verification are pending. Keep maintenance isolation in place.":state.clean()
-                ? state.branch() + " · version " + state.shortHash()
+                ? state.branch() + " · version " + state.shortHash()+" · "+state.backup()
                 : state.changes() + " pending changes · " + state.branch()
                         + " · saved version " + state.shortHash()));
         statusNotice.setVisible(state.repository());
@@ -96,12 +99,32 @@ public class GitConfigPage extends GeoServerBasePage {
     private static CatalogState loadState(GeoServerHost host) {
         try {
             if (!Files.exists(GeoServerHost.root().resolve(".git"))) {
-                return new CatalogState(false, true, 0, "", "not initialized");
+                return new CatalogState(false, true, 0, "", "not initialized","Local history not initialized",false);
             }
             try (var config = host.open()) {
                 var status = config.status();
+                boolean attention;
+                try{
+                    var activation=config.activationState();
+                    attention=activation.requiresRecovery() || activation.phase()==dev.geoverse.jgitconfig.ActivationState.Phase.RECOVERED
+                            || activation.phase()==dev.geoverse.jgitconfig.ActivationState.Phase.FAILED;
+                }catch(Exception invalidJournal){attention=true;}
+                String backup="Saved locally; remote backup is not configured";
+                String remote=host.configuredRemote();
+                if(remote!=null){
+                    backup="Remote state unconfirmed; check remote";
+                    try{
+                        var observed=host.remoteState(config,remote);
+                        if(observed.remoteCommit()!=null){
+                            if(observed.ahead()>0 && observed.behind()>0){backup="Local and remote versions diverged";attention=true;}
+                            else if(observed.behind()>0)backup="Remote updates available";
+                            else if(observed.ahead()>0)backup="Saved locally; not yet published";
+                            else backup="Matches last observed remote version";
+                        }
+                    }catch(Exception unavailable){backup="Remote status unavailable";attention=true;}
+                }
                 return new CatalogState(true, status.clean(), status.changes().size(),
-                        status.repository().branch(), shortHash(status.repository().commit()));
+                        status.repository().branch(), shortHash(status.repository().commit()),backup,attention);
             }
         } catch (Exception e) {
             throw new IllegalStateException("Catalog history state unavailable", e);
@@ -119,5 +142,5 @@ public class GitConfigPage extends GeoServerBasePage {
                 new PackageResourceReference(GitConfigPage.class, "GitConfigPage.css")));
     }
 
-    private record CatalogState(boolean repository, boolean clean, int changes, String branch, String shortHash) {}
+    private record CatalogState(boolean repository, boolean clean, int changes, String branch, String shortHash,String backup,boolean attention) {}
 }

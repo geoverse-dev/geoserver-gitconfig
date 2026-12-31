@@ -47,13 +47,15 @@
       if (!source || source.dataset.repository !== 'true') { hide(link); return; }
       var clean = source.dataset.clean === 'true';
       var changes = Number(source.dataset.changes || 0);
-      link.className = 'visible ' + (clean ? 'clean' : 'pending');
-      link.querySelector('.gitconfig-status-label').textContent = clean
+      var attention = source.dataset.attention === 'true';
+      link.className = 'visible ' + (clean && !attention ? 'clean' : 'pending');
+      link.querySelector('.gitconfig-status-label').textContent = attention ? 'Catalog attention required' : clean
         ? 'Catalog saved' : changes + ' pending';
       link.querySelector('code').textContent = source.dataset.hash || '';
-      link.title = clean
+      link.title = (clean
         ? 'Catalog configuration is fully saved'
-        : changes + ' catalog changes are waiting to be saved';
+        : changes + ' catalog changes are waiting to be saved')
+        + '\n' + (source.dataset.backup || '') + '\n' + (source.dataset.activation || '');
     } catch (error) {
       hide(link);
     }

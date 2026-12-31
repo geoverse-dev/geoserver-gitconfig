@@ -31,6 +31,9 @@ public final class GeoServerHost implements ConfigHost {
   return new ConfigurationLifecycle(){
   private VerifiedCatalogLifecycle delegate() throws Exception {return new VerifiedCatalogLifecycle(GeoServerExtensions.bean(GeoServer.class),root());}
   public void beforeActivation(Context c) throws Exception {delegate().beforeActivation(c);}
+  public ValidationReport validateSnapshot(ConfigurationSnapshot snapshot) {return CatalogValidation.validate(snapshot);}
+  public ValidationReport validateCandidate(ConfigurationSnapshot snapshot) {return CatalogValidation.validateActive(snapshot,GeoServerExtensions.bean(GeoServer.class).getCatalog());}
+  public void audit(AuditEvent event) throws Exception {CatalogAudit.append(root(),event);}
   public void afterActivation(Context c) throws Exception {delegate().afterActivation(c);}
   public void verifyActivation(Context c) throws Exception {delegate().verifyActivation(c);}
   public void onRollback(Context c) throws Exception {delegate().onRollback(c);}
@@ -120,5 +123,6 @@ public final class GeoServerHost implements ConfigHost {
  public List<String> customIgnoreRules() throws Exception {authorize(Access.READ);Path p=root().resolve(".gitignore");if(Files.isSymbolicLink(p))throw new SecurityException("Symlink");if(!Files.exists(p))return List.of();var out=new ArrayList<String>();boolean managed=false;for(String s:Files.readAllLines(p)){if(s.equals("# BEGIN JGIT-CONFIG MANAGED")){managed=true;continue;}if(s.equals("# END JGIT-CONFIG MANAGED")){managed=false;continue;}if(!managed)out.add(s);}return out;}
  // Historical content can contain secrets even if current policy rejects them.
  public boolean canReadFile(String path){return false;}
+ public boolean canPreviewFile(String path){return path.matches("(?i).*\\.(xml|sld|css|ysld|yaml|yml|json)$")&&!GeoServerPolicy.create().protectedPath(path);}
  public boolean canReadDiff(){return false;}
 }

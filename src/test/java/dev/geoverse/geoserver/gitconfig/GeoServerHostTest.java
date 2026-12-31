@@ -58,6 +58,9 @@ public class GeoServerHostTest {
         assertEquals("geoserver-admin@localhost", host.identity().email());
         assertFalse(host.canReadDiff());
         assertFalse(host.canReadFile("config.xml"));
+        assertTrue(host.canPreviewFile("config.xml"));
+        assertFalse(host.canPreviewFile("security/users.xml"));
+        assertFalse(host.canPreviewFile("styles/icon.png"));
         assertFalse(host.managedIgnoreRules().isEmpty());
     }
 
@@ -186,12 +189,12 @@ public class GeoServerHostTest {
             GeoServerHost host = new GeoServerHost();
             host.initialize();
             try (GitConfig config = host.open()) {
-                Files.writeString(root.resolve("global.xml"), "saved");
+                Files.writeString(root.resolve("global.xml"), "<global><title>saved</title></global>");
                 config.commit("Save catalog", host.identity());
                 Files.writeString(root.resolve("global.xml"), "pending");
                 host.discardChanges(config);
             }
-            assertEquals("saved", Files.readString(root.resolve("global.xml")));
+            assertEquals("<global><title>saved</title></global>", Files.readString(root.resolve("global.xml")));
             verify(geoserver).reload();
         }
     }

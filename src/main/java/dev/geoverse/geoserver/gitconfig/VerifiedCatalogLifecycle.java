@@ -10,6 +10,13 @@ public class VerifiedCatalogLifecycle implements ConfigurationLifecycle {
     private final Path root;
 
     public VerifiedCatalogLifecycle(GeoServer geoServer,Path root) { this.geoServer=java.util.Objects.requireNonNull(geoServer);this.root=java.util.Objects.requireNonNull(root); }
+    @Override public dev.geoverse.jgitconfig.ValidationReport validateSnapshot(dev.geoverse.jgitconfig.ConfigurationSnapshot snapshot) {
+        return CatalogValidation.validate(snapshot);
+    }
+    @Override public dev.geoverse.jgitconfig.ValidationReport validateCandidate(dev.geoverse.jgitconfig.ConfigurationSnapshot snapshot) {
+        return CatalogValidation.validateActive(snapshot,geoServer.getCatalog());
+    }
+    @Override public void audit(AuditEvent event) throws Exception { CatalogAudit.append(root,event); }
     @Override public void beforeActivation(Context context) throws Exception {
         new GeoServerHost().authorize(dev.geoverse.jgitconfig.wicket.ConfigHost.Access.WRITE);
         CatalogSnapshot.read(root,context.previousCommit());
