@@ -70,6 +70,11 @@ For branch integration builds, install both companion libraries and use
 `mvn -Djgit-config.version=0.1.0-SNAPSHOT clean verify` to consume their current
 development artifacts rather than the released `0.1.0` libraries.
 
+CI pins compatible companion source commits in `.github/workflows/ci.yml`
+(`JGIT_CONFIG_REF` and `JGIT_CONFIG_WICKET_REF`) and installs their original
+snapshot versions in dependency order. Update these pins together when adopting
+new companion APIs; default branches or older release tags may be incompatible.
+
 Managing a GeoServer catalog eventually raises a practical question: how can
 its configuration be versioned and safely restored? Git provides a sound
 foundation, but staging, commits, branches, resets, and working trees are not
