@@ -136,6 +136,15 @@ public class GeoServerHostTest {
     }
 
     @Test
+    public void vanillaLifecycleDoesNotRequireTheOptionalCloudBean() {
+        try (MockedStatic<GeoServerExtensions> extensions = mockStatic(GeoServerExtensions.class)) {
+            extensions.when(() -> GeoServerExtensions.bean("gitConfigLifecycle"))
+                    .thenThrow(new org.springframework.beans.factory.NoSuchBeanDefinitionException("gitConfigLifecycle"));
+            assertNotNull(GeoServerHost.lifecycle());
+        }
+    }
+
+    @Test
     public void customIgnoreRulesRejectSymlink() throws Exception {
         Path root = temporary.newFolder("symlink-data").toPath();
         Files.writeString(root.resolve("outside-ignore"), "secret\n");

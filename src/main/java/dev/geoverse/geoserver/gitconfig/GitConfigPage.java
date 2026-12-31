@@ -3,6 +3,7 @@ package dev.geoverse.geoserver.gitconfig;
 import dev.geoverse.jgitconfig.wicket.ConfigHost;
 import dev.geoverse.jgitconfig.wicket.ConfigurationHistoryPanel;
 import dev.geoverse.jgitconfig.wicket.ConfigurationManagerPanel;
+import dev.geoverse.jgitconfig.wicket.SynchronizationPanel;
 import java.nio.file.Files;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.markup.head.CssHeaderItem;
@@ -48,11 +49,16 @@ public class GitConfigPage extends GeoServerBasePage {
                 ? "Maintenance mode is enabled for catalog history operations."
                 : "Catalog history is currently read-only."));
         if (state.repository()) {
+            add(new SynchronizationPanel("synchronization",host,()->{
+                getSession().success("Remote update applied. Verify the catalog and map services before ending maintenance.");
+                setResponsePage(GitConfigPage.class);
+            }));
             add(new ConfigurationHistoryPanel("history", host, ConfigurationHistoryPanel.Mode.BASIC));
             add(new ConfigurationHistoryPanel("advancedHistory", host, ConfigurationHistoryPanel.Mode.ADVANCED));
             add(new ConfigurationManagerPanel("manager", host));
             add(new WebMarkupContainer("initialize").setVisible(false));
         } else {
+            add(new WebMarkupContainer("synchronization").setVisible(false));
             add(new WebMarkupContainer("history").setVisible(false));
             add(new WebMarkupContainer("advancedHistory").setVisible(false));
             add(new WebMarkupContainer("manager").setVisible(false));

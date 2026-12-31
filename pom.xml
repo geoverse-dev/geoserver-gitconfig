@@ -6,7 +6,7 @@
   <packaging>jar</packaging>
   <properties>
     <geoserver.version>3.0.2</geoserver.version>
-    <jgit-config.version>0.1.0</jgit-config.version>
+    <jgit-config.version>0.1.0-SNAPSHOT</jgit-config.version>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>

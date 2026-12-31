@@ -13,18 +13,47 @@ public final class GeoServerHost implements ConfigHost {
  public void authorize(Access access) {
   var a=SecurityContextHolder.getContext().getAuthentication();
   if(a==null||!a.isAuthenticated()||a.getAuthorities().stream().noneMatch(r->"ROLE_ADMINISTRATOR".equals(r.getAuthority())))throw new SecurityException("Administrator required");
-  if(access==Access.REMOTE)throw new SecurityException("Remote operations disabled in initial integration");
-  if(access==Access.WRITE&&!Boolean.getBoolean("geoserver.gitconfig.maintenance"))throw new SecurityException("Maintenance required");
+  if(access==Access.REMOTE || access==Access.FETCH || access==Access.PUBLISH || access==Access.UPDATE){
+   RemoteSettings settings=RemoteSettings.load();
+   if(settings==null)throw new SecurityException("Remote synchronization is not configured");
+   if(access==Access.PUBLISH&&!settings.publish())throw new SecurityException("Remote publication is disabled");
+   if(access==Access.UPDATE&&!settings.update())throw new SecurityException("Remote activation is disabled");
+  }
+  if((access==Access.WRITE||access==Access.UPDATE)&&!Boolean.getBoolean("geoserver.gitconfig.maintenance"))throw new SecurityException("Maintenance required");
  }
  static ConfigurationLifecycle lifecycle(){
-  Object configured=GeoServerExtensions.bean("gitConfigLifecycle");
+  Object configured;
+  try{configured=GeoServerExtensions.bean("gitConfigLifecycle");}
+  catch(org.springframework.beans.factory.NoSuchBeanDefinitionException absent){configured=null;}
   if(configured instanceof ConfigurationLifecycle lifecycle)return lifecycle;
   return new ConfigurationLifecycle(){
   public void beforeActivation(Context c){new GeoServerHost().authorize(Access.WRITE);}
   public void afterActivation(Context c) throws Exception {GeoServerExtensions.bean(GeoServer.class).reload();}
   public void onRollback(Context c) throws Exception {GeoServerExtensions.bean(GeoServer.class).reload();}
  };}
- public GitConfig open() throws Exception {authorize(Access.READ);return GitConfig.open(root(),GeoServerPolicy.create(),lifecycle());}
+ public GitConfig open() throws Exception {
+  authorize(Access.READ);return GitConfig.open(root(),GeoServerPolicy.create(),lifecycle());
+ }
+ public GitConfig.RemoteState remoteState(GitConfig config,String remote) throws Exception {
+  authorize(Access.READ);RemoteSettings settings=RemoteSettings.load();
+  if(settings==null || !settings.name().equals(remote))throw new SecurityException("Remote is not configured");
+  config.configureRemoteAccess(settings.policy());return config.remoteState(remote);
+ }
+ public String configuredRemote(){authorize(Access.READ);RemoteSettings settings=RemoteSettings.load();return settings==null?null:settings.name();}
+ public void prepareRemote(GitConfig config,String remote) throws Exception {
+  authorize(Access.FETCH);RemoteSettings settings=RemoteSettings.load();
+  if(!settings.name().equals(remote))throw new SecurityException("Remote is not configured");
+  config.configureRemoteAccess(settings.policy());
+  var existing=config.remotes().stream().filter(r->r.name().equals(remote)).toList();
+  if(existing.isEmpty())config.addRemote(remote,settings.url());
+  else if(existing.size()!=1 || !existing.get(0).url().equals(settings.url()))throw new SecurityException("Configured remote differs from repository remote");
+ }
+ public void addRemote(GitConfig config,String remote,String url) throws Exception {
+  authorize(Access.REMOTE);RemoteSettings settings=RemoteSettings.load();
+  if(!settings.name().equals(remote)||!settings.url().equals(url))throw new SecurityException("Remote is not configured");
+  config.configureRemoteAccess(settings.policy());config.addRemote(remote,url);
+ }
+ public GitConfig.Credentials credentials(String remote){authorize(Access.FETCH);return EnvironmentCredentials.read(remote);}
  public void initialize() throws Exception {authorize(Access.WRITE);try(var g=GitConfig.initialize(root(),GeoServerPolicy.create(),lifecycle())){}}
  public GitConfig.Identity identity(){authorize(Access.WRITE);String name=SecurityContextHolder.getContext().getAuthentication().getName();return new GitConfig.Identity(name,"geoserver-admin@localhost");}
  public List<String> managedIgnoreRules(){authorize(Access.READ);return GeoServerPolicy.create().ignoreRules();}

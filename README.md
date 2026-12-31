@@ -4,6 +4,58 @@ A native GeoServer vanilla Web UI extension for saving and recovering catalog co
 
 ## Catalog history for GeoServer administrators
 
+### Development: external credentials for v0.3.0
+
+Run `make setup` to create a local `.env` from `.env.example` with mode `0600`.
+An existing `.env` is preserved. This file is ignored by Git and must remain
+outside the GeoServer Data Directory. Configure
+`GEOSERVER_GITCONFIG_REMOTE_NAME`, `GEOSERVER_GITCONFIG_REMOTE_URL`,
+`GEOSERVER_GITCONFIG_REMOTE_USERNAME` and `GEOSERVER_GITCONFIG_REMOTE_TOKEN`
+locally. Have your deployment launcher inject
+these variables into the GeoServer process; Java does not read `.env` files
+automatically. Restart the process after changing its environment.
+
+`EnvironmentCredentials` reads values on demand and returns closeable credentials
+without storing secrets in GeoServer configuration, Git configuration or Wicket
+state. Environment variables are visible to the process and authorized operating
+system/container administrators; they are not a secret vault. JVM environment
+strings cannot be reliably erased. Prefer a deployment secret provider for
+production when available.
+
+The normal workflow uses the local Data Directory repository. Leaving the URL
+empty keeps synchronization disabled. An approved HTTPS URL enables remote
+checks; `GEOSERVER_GITCONFIG_REMOTE_PUBLISH=true` enables explicit publication,
+and `GEOSERVER_GITCONFIG_REMOTE_UPDATE=true` enables fast-forward activation
+during externally isolated maintenance. Credentials are optional for anonymous
+access; configure both username and token for authenticated access.
+
+The history page offers **Check remote**, **Publish saved versions**, and
+**Apply remote update**. Checks fetch metadata without changing the active
+catalog. Publishing sends saved versions, including their policy-validated
+history. Activation requires a clean working tree; divergence is rejected.
+Saving a version remains local and never publishes implicitly. Status describes
+the last observed remote state; checking is always an explicit action.
+
+The host pins the exact destination and validates the actual transport URI.
+HTTP redirects and URL rewrite/URL-specific transport overrides are rejected;
+TLS verification is enabled. Transport inactivity timeout is 30 seconds, not a
+guaranteed total duration for a large transfer. No remote secrets are persisted
+in Git configuration. The repository may retain its non-secret remote URL.
+
+Workspace vanilla and Cloud fixtures inject this `.env` through Compose
+`env_file` (override `GITCONFIG_ENV_FILE` for another location). Only the Cloud
+Web UI writer receives these values. The process must be recreated after an
+environment change. Other deployments should inject the same environment
+variables using their launcher or secret manager.
+
+In Cloud `datadir`, all nodes see one shared NFS Data Directory and repository.
+Only the designated Web UI writer performs GitConfig operations. Independent
+clones per node and automatic background synchronization are outside this flow.
+
+For branch integration builds, install both companion libraries and use
+`mvn -Djgit-config.version=0.1.0-SNAPSHOT clean verify` to consume their current
+development artifacts rather than the released `0.1.0` libraries.
+
 Managing a GeoServer catalog eventually raises a practical question: how can
 its configuration be versioned and safely restored? Git provides a sound
 foundation, but staging, commits, branches, resets, and working trees are not
@@ -91,7 +143,7 @@ commands are available through `make test`, `make coverage`, `make verify`, and
 `make clean`. The HTML report is generated at `target/site/jacoco/index.html`.
 
 ## Safety
-Default read-only; initialization and writes require `-Dgeoserver.gitconfig.maintenance=true` **and** external isolation of all other writers and requests. This flag is an operator assertion, not a lock. Use a disposable instance first. Remote operations and raw diff/file content are disabled pending security hardening. The strict initial policy rejects credential-like content (including encrypted passwords), and unfamiliar file types. Move geographic data outside the data directory. Do not use production until the acceptance tests in docs pass.
+Default read-only; initialization and writes require `-Dgeoserver.gitconfig.maintenance=true` **and** external isolation of all other writers and requests. This flag is an operator assertion, not a lock. Use a disposable instance first. Remote synchronization requires explicit environment configuration as described above; raw diff/file content remains disabled. The strict initial policy rejects credential-like content (including encrypted passwords), and unfamiliar file types. Move geographic data outside the data directory. Do not use production until the acceptance tests in docs pass.
 
 Published binaries are release-specific and must pass the unit, coverage,
 packaging and image-level acceptance gates. See `CHANGELOG.md`,
@@ -109,9 +161,8 @@ docs/SPECIFICATION.md and docs/SECURITY.md.
 ### Git credentials
 
 Never store a Git password or token in `gitconfig.properties`, the GeoServer data
-directory, logs, or repository history. Remote operations are disabled in the
-current GeoServer integration. If a deployment adds them, credentials must come
-from an external credential provider or process environment and be passed to the
+directory, logs, or repository history. Optional remote synchronization obtains
+credentials from the process environment and passes them to the
 Git client only in memory. The file in
 [`examples/gitconfig.properties.example`](examples/gitconfig.properties.example)
 contains deployment-tool placeholders, not secrets; do not copy resolved values

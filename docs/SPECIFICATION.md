@@ -1,5 +1,15 @@
 # Specification
-The active filesystem data directory is the Git working tree. A single GeoServer instance is supported. The extension discovers it through GeoServerResourceLoader and uses ConfigHost to supply authorization, identity, policies and lifecycle hooks. ConfigurationManagerPanel provides repository status, changes, history, branches, tags, restore and ignore management. Initialization is explicit; existing repositories are opened, never automatically cloned or reset. Branch activation, checkout and restore invoke GeoServer.reload; rollback reloads the previous configuration. Reload is not proof of semantic validity or atomicity. Full validation, request quiescence and crash recovery are release blockers. Remote and raw content operations are intentionally disabled. No data, logs, temporary files, tile caches or security material are versioned. GWC layer XML may be versioned. Custom ignore rules are editable through the upstream panel; mandatory policy is enforced independently.
+The active filesystem data directory is the Git working tree. The extension discovers it through GeoServerResourceLoader and uses ConfigHost to supply authorization, identity, policies and lifecycle hooks. ConfigurationManagerPanel provides repository status, changes, history, branches, tags, restore and ignore management. Initialization is explicit; existing repositories are opened, never automatically cloned or reset. Branch activation, checkout and restore invoke GeoServer.reload; rollback reloads the previous configuration. Reload is not proof of semantic validity or atomicity. Full validation, request quiescence and crash recovery are release blockers. Raw content operations remain disabled. No data, logs, temporary files, tile caches or security material are versioned. GWC layer XML may be versioned. Custom ignore rules are editable through the upstream panel; mandatory policy is enforced independently.
+
+Local operation is the default. The host may configure one exact HTTPS remote
+through the process environment. Reusable core code owns destination policy,
+bounded transports, reachable-history validation, non-forced publication,
+fast-forward update and ahead/behind state. Reusable Wicket code owns the
+optional synchronization panel. GeoServer supplies authorization, credentials
+and maintenance/reload lifecycle. Fetch and publish never activate a catalog;
+remote activation requires a clean working tree and explicit maintenance.
+The current Cloud lifecycle schedules reload asynchronously; synchronization
+messages require operator verification and do not claim verified convergence.
 
 The root artifact remains the vanilla integration. GeoServer Cloud support is
 implemented only by the separate `geoserver-gitconfig-cloud` adapter and only
